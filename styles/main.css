@@ -1,0 +1,483 @@
+/* ============================================================
+   三国演义历史事件时间轴 — 主样式表
+   蛇形布局 + 类型色系 + 年代刻度 + 导航 + 动画
+   ============================================================ */
+
+/* ----- CSS 变量 ----- */
+:root {
+  --paper-bg: #f4e4bc;
+  --paper-texture: #e8d5a3;
+  --timeline-line: #8b7355;
+  --panel-bg: #fffef0;
+  --text-primary: #4a3728;
+  --text-secondary: #6b5344;
+  --text-muted: #9b8a7a;
+  --header-bg: rgba(244,228,188,0.92);
+  --border-color: #c4a97d;
+  --shadow-soft: 0 2px 12px rgba(74,55,40,0.10);
+  --shadow-card: 0 3px 16px rgba(74,55,40,0.10);
+  --shadow-panel: -4px 0 24px rgba(74,55,40,0.18);
+  --font-serif: 'Microsoft YaHei','PingFang SC','Hiragino Sans GB','Noto Serif SC',sans-serif;
+  --font-sans: 'Microsoft YaHei','PingFang SC','Hiragino Sans GB',sans-serif;
+
+  /* 事件类型色系 */
+  --type-war:      #c4553b;   /* 战争 — 赤 */
+  --type-war-bg:   rgba(196,85,59,0.10);
+  --type-war-glow: rgba(196,85,59,0.50);
+  --type-politics: #c9a84c;   /* 政治 — 金 */
+  --type-politics-bg: rgba(201,168,76,0.10);
+  --type-politics-glow: rgba(201,168,76,0.50);
+  --type-diplomacy: #4a9fb5;  /* 外交 — 青 */
+  --type-diplomacy-bg: rgba(74,159,181,0.10);
+  --type-diplomacy-glow: rgba(74,159,181,0.45);
+  --type-birth_death: #7b6b8a; /* 人物生卒 — 紫 */
+  --type-birth_death-bg: rgba(123,107,138,0.10);
+  --type-birth_death-glow: rgba(123,107,138,0.45);
+
+  --event-dot-size: 7px;
+  --year-dot-size: 10px;
+  --card-width: 44%;
+  --connector-len: 40px;
+  --panel-width: 400px;
+  --header-height: 64px;
+}
+
+/* ----- 重置 ----- */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body {
+  min-height:100vh;
+  background-color:#e8d5a0;
+  background-image:
+    radial-gradient(ellipse 1000px 800px at 15% 20%, rgba(175,135,85,0.16) 0%,transparent 50%),
+    radial-gradient(ellipse 800px 600px at 75% 30%, rgba(185,145,90,0.12) 0%,transparent 50%),
+    radial-gradient(ellipse 900px 700px at 40% 70%, rgba(170,130,80,0.14) 0%,transparent 50%),
+    radial-gradient(ellipse 600px 500px at 85% 75%, rgba(180,140,95,0.10) 0%,transparent 50%),
+    radial-gradient(circle 180px at 22% 15%, rgba(155,110,65,0.18) 0%,transparent 100%),
+    radial-gradient(circle 150px at 68% 48%, rgba(150,105,60,0.14) 0%,transparent 100%),
+    radial-gradient(circle 170px at 45% 82%, rgba(145,100,55,0.16) 0%,transparent 100%),
+    radial-gradient(circle 140px at 88% 22%, rgba(160,115,70,0.15) 0%,transparent 100%),
+    repeating-linear-gradient(0deg, transparent 0px, rgba(139,115,85,0.05) 0.5px, transparent 1px),
+    repeating-linear-gradient(90deg, transparent 0px, rgba(139,115,85,0.04) 0.5px, transparent 1px),
+    repeating-linear-gradient(45deg, transparent 0px, rgba(139,115,85,0.03) 1px, transparent 2px),
+    repeating-linear-gradient(-45deg, transparent 0px, rgba(139,115,85,0.03) 1px, transparent 2px);
+  color:var(--text-primary); font-family:var(--font-serif); line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+  box-shadow: inset 0 0 120px 60px rgba(180,140,90,0.16),
+              inset 0 0 60px 30px rgba(160,120,75,0.10);
+}
+
+
+/* ============================================================
+   加载动画
+   ============================================================ */
+.loader {
+  text-align: center; padding: 5rem 2rem;
+}
+.loader__diamond {
+  display: block; margin: 0 auto 1rem;
+  width: 24px; height: 24px;
+  background: var(--timeline-line);
+  border-radius: 2px;
+  animation: spin 1.2s cubic-bezier(0.5,0,0.5,1) infinite;
+}
+@keyframes spin {
+  0%   { transform: rotate(0deg) scale(1); }
+  50%  { transform: rotate(180deg) scale(1.3); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+.loader__text {
+  font-size:0.85rem; color:var(--text-muted);
+}
+
+/* 事件卡片淡入 */
+.timeline__event {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.timeline__event--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+
+/* ============================================================
+   筛选栏
+   ============================================================ */
+.filter-bar {
+  max-width:1100px; margin:0 auto; padding:0.6rem 1.5rem;
+  display:flex; align-items:center; gap:0.7rem; flex-wrap:wrap;
+  background:rgba(244,228,188,0.6);
+  border-bottom:1px solid rgba(196,169,125,0.3);
+}
+.filter-bar__title { font-size:0.8rem; font-weight:700; color:var(--text-muted); letter-spacing:0.06em; white-space:nowrap; }
+.filter-bar__tags { display:flex; flex-wrap:wrap; gap:0.35rem; }
+.filter-bar__tag {
+  font-size:0.7rem; font-weight:600; padding:0.15em 0.6em;
+  border:1px solid rgba(196,169,125,0.45); border-radius:12px;
+  background:rgba(255,254,240,0.7); color:var(--text-secondary);
+  cursor:pointer; transition:background 0.18s,color 0.18s,border-color 0.18s;
+  white-space:nowrap; font-family:var(--font-sans);
+}
+.filter-bar__tag:hover { background:var(--type-politics); color:#fff; border-color:var(--type-politics); }
+.filter-bar__tag--active { background:var(--type-politics); color:#fff; border-color:var(--type-politics); }
+
+
+/* ----- 头部 ----- */
+.header {
+  position:sticky; top:0; z-index:100;
+  height:var(--header-height);
+  display:flex; align-items:center; justify-content:center;
+  background:var(--header-bg); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border-color); box-shadow:var(--shadow-soft);
+}
+.header__title {
+  font-size:1.4rem; font-weight:700; letter-spacing:0.12em;
+  color:var(--text-primary); text-shadow:1px 1px 0 rgba(201,168,76,0.08); user-select:none;
+}
+.header__title::before{content:"\300A";color:var(--type-politics)}
+.header__title::after{content:"\300B";color:var(--type-politics)}
+
+
+/* ============================================================
+   年份导航器 — 右侧固定
+   ============================================================ */
+.year-nav {
+  position: fixed; top: 50%; right: 6px;
+  transform: translateY(-50%);
+  z-index: 90;
+  display: flex; flex-direction: column; gap: 1px;
+  max-height: 80vh; overflow-y: auto;
+  padding: 4px 2px;
+  background: rgba(244,228,188,0.7);
+  border-radius: 8px;
+  border: 1px solid rgba(196,169,125,0.35);
+  scrollbar-width: none;
+}
+.year-nav::-webkit-scrollbar { display:none; }
+.year-nav__item {
+  display: block; width: 32px; padding: 1px 4px;
+  font-size: 0.52rem; font-weight: 600; color: var(--text-muted);
+  text-align: center; text-decoration: none;
+  border-radius: 3px; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  font-family: var(--font-sans); line-height: 1.4;
+  user-select: none;
+}
+.year-nav__item:hover,
+.year-nav__item--active {
+  background: var(--type-politics);
+  color: #fff;
+}
+
+/* 手机端隐藏导航器 */
+@media (max-width: 768px) {
+  .year-nav { display: none; }
+}
+
+
+/* ============================================================
+   蛇形时间轴
+   ============================================================ */
+.main {
+  max-width:1100px; margin:0 auto; padding:3rem 1.5rem 6rem;
+}
+
+.timeline { position:relative; }
+
+/* 中心线 */
+.timeline::before {
+  content:"";
+  position:absolute; top:0; left:50%;
+  width:1.5px; height:100%;
+  transform:translateX(-50%);
+  background: linear-gradient(to bottom,
+    transparent 0%, var(--timeline-line) 3%,
+    var(--timeline-line) 97%, transparent 100%
+  );
+}
+
+/* 年份节点 */
+.timeline__year {
+  position:relative; width:100%; text-align:center;
+  margin:2.2rem 0 1.2rem;
+  font-size:1.3rem; font-weight:800; color:var(--text-primary);
+  letter-spacing:0.06em; z-index:2;
+}
+/* 年份文字背景 — 遮断背后竖线 */
+.timeline__year-text {
+  display:inline-block;
+  background:#e8d5a0;
+  padding:0 0.3rem;
+  position:relative; z-index:2;
+}
+.timeline__year::before {
+  content:""; display:inline-block;
+  width:var(--year-dot-size); height:var(--year-dot-size);
+  background:var(--type-politics); border:1.5px solid var(--paper-bg);
+  border-radius:2px; transform:rotate(45deg); margin-right:0.5rem; vertical-align:middle;
+  box-shadow:0 0 4px 1px var(--type-politics-glow),
+             0 0 10px 3px rgba(201,168,76,0.25);
+}
+/* 下划线刻度——宽度按该年事件重要性分级 */
+.timeline__year::after {
+  content:""; display:block;
+  height:2px; margin:0.35rem auto 0;
+  background:var(--timeline-line);
+  border-radius:1px; opacity:0.55;
+}
+.timeline__year[data-sig="5"]::after { width:80px; }
+.timeline__year[data-sig="4"]::after { width:55px; }
+.timeline__year[data-sig="3"]::after { width:35px; }
+.timeline__year[data-sig="2"]::after { width:20px; }
+.timeline__year[data-sig="1"]::after { width:10px; opacity:0.3; }
+.timeline__year:not([data-sig])::after { width:6px; opacity:0.2; }
+
+/* 事件项 */
+.timeline__event {
+  position:relative; width:var(--card-width); margin-bottom:1.6rem;
+  cursor:pointer; z-index:1;
+}
+.timeline__event--left  { margin-right:auto; padding-right:var(--connector-len); }
+.timeline__event--right { margin-left:auto;  padding-left:var(--connector-len); }
+
+/* 连接线 */
+.timeline__event::before {
+  content:""; position:absolute; top:50%; height:1.5px;
+  background:var(--timeline-line); opacity:0.35;
+  transition:opacity 0.22s, background 0.22s;
+}
+.timeline__event--left::before  { right:0; width:var(--connector-len); }
+.timeline__event--right::before { left:0;  width:var(--connector-len); }
+.timeline__event:hover::before { opacity:0.75; }
+
+/* 事件圆点 — 类型颜色驱动 */
+.timeline__event::after {
+  content:""; position:absolute; top:50%;
+  width:var(--event-dot-size); height:var(--event-dot-size);
+  border-radius:50%; transform:translateY(-50%);
+  transition:transform 0.25s cubic-bezier(0.34,1.56,0.64,1),
+             box-shadow 0.25s ease;
+}
+.timeline__event--left::after  { right:calc(-1 * var(--event-dot-size) / 2); }
+.timeline__event--right::after { left:calc(-1 * var(--event-dot-size) / 2); }
+
+/* 战争 — 赤 */
+.timeline__event[data-type="war"]::after {
+  background:var(--type-war);
+  box-shadow:0 0 3px 1px var(--type-war-glow),0 0 8px 2px rgba(196,85,59,0.22),0 0 14px 4px rgba(196,85,59,0.08);
+}
+.timeline__event[data-type="war"]:hover::after {
+  transform:translateY(-50%) scale(1.5);
+  box-shadow:0 0 5px 2px var(--type-war-glow),0 0 14px 5px rgba(196,85,59,0.25),0 0 22px 8px rgba(196,85,59,0.10);
+}
+.timeline__event[data-type="war"]:hover::before { background:var(--type-war); }
+
+/* 政治 — 金 */
+.timeline__event[data-type="politics"]::after {
+  background:var(--type-politics);
+  box-shadow:0 0 3px 1px var(--type-politics-glow),0 0 8px 2px rgba(201,168,76,0.22),0 0 14px 4px rgba(201,168,76,0.08);
+}
+.timeline__event[data-type="politics"]:hover::after {
+  transform:translateY(-50%) scale(1.5);
+  box-shadow:0 0 5px 2px var(--type-politics-glow),0 0 14px 5px rgba(201,168,76,0.25),0 0 22px 8px rgba(201,168,76,0.10);
+}
+.timeline__event[data-type="politics"]:hover::before { background:var(--type-politics); }
+
+/* 外交 — 青 */
+.timeline__event[data-type="diplomacy"]::after {
+  background:var(--type-diplomacy);
+  box-shadow:0 0 3px 1px var(--type-diplomacy-glow),0 0 8px 2px rgba(74,159,181,0.20),0 0 14px 4px rgba(74,159,181,0.07);
+}
+.timeline__event[data-type="diplomacy"]:hover::after {
+  transform:translateY(-50%) scale(1.5);
+  box-shadow:0 0 5px 2px var(--type-diplomacy-glow),0 0 14px 5px rgba(74,159,181,0.22),0 0 22px 8px rgba(74,159,181,0.09);
+}
+.timeline__event[data-type="diplomacy"]:hover::before { background:var(--type-diplomacy); }
+
+/* 人物生卒 — 紫 */
+.timeline__event[data-type="birth_death"]::after {
+  background:var(--type-birth_death);
+  box-shadow:0 0 3px 1px var(--type-birth_death-glow),0 0 8px 2px rgba(123,107,138,0.20),0 0 14px 4px rgba(123,107,138,0.07);
+}
+.timeline__event[data-type="birth_death"]:hover::after {
+  transform:translateY(-50%) scale(1.5);
+  box-shadow:0 0 5px 2px var(--type-birth_death-glow),0 0 14px 5px rgba(123,107,138,0.22),0 0 22px 8px rgba(123,107,138,0.09);
+}
+.timeline__event[data-type="birth_death"]:hover::before { background:var(--type-birth_death); }
+
+/* 重要性尺寸 */
+.timeline__event[data-significance="5"]::after { width:10px;height:10px }
+.timeline__event[data-significance="4"]::after { width:9px;height:9px }
+.timeline__event[data-significance="2"]::after,
+.timeline__event[data-significance="1"]::after { width:6px;height:6px }
+
+/* 卡片 */
+.timeline__card {
+  position:relative; display:inline-block; text-align:left;
+  background:rgba(255,254,240,0.78);
+  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+  border:1px solid var(--border-color); border-radius:6px;
+  padding:0.8rem 1rem; box-shadow:var(--shadow-card);
+  transition:transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.timeline__event:hover .timeline__card {
+  transform:translateY(-2px);
+  box-shadow:0 6px 20px rgba(74,55,40,0.16);
+}
+
+/* 类型边框高亮 */
+.timeline__event[data-type="war"]:hover .timeline__card        { border-color:var(--type-war); }
+.timeline__event[data-type="politics"]:hover .timeline__card    { border-color:var(--type-politics); }
+.timeline__event[data-type="diplomacy"]:hover .timeline__card   { border-color:var(--type-diplomacy); }
+.timeline__event[data-type="birth_death"]:hover .timeline__card { border-color:var(--type-birth_death); }
+
+.timeline__card-seq {
+  position:absolute; top:-6px; left:-6px;
+  width:14px; height:14px; background:var(--timeline-line);
+  color:var(--paper-bg); font-weight:700; border-radius:2px;
+  display:flex; align-items:center; justify-content:center; line-height:1;
+  transform:rotate(45deg); box-shadow:0 1px 2px rgba(0,0,0,0.18); z-index:2;
+}
+.timeline__card-seq span { display:block; transform:rotate(-45deg); font-size:0.5rem; }
+
+.timeline__card-title-row { display:flex; align-items:baseline; flex-wrap:wrap; gap:0.3rem; margin-bottom:0.25rem; }
+.timeline__card-title { font-size:1rem; font-weight:700; color:var(--text-primary); }
+
+/* 类型标签 — 各类型不同色 */
+.timeline__card-type { font-size:0.68rem; font-weight:600; padding:0.08em 0.45em; border-radius:3px; letter-spacing:0.04em; white-space:nowrap; }
+.timeline__card-type--war        { background:var(--type-war-bg);        color:var(--type-war); }
+.timeline__card-type--politics    { background:var(--type-politics-bg);   color:var(--type-politics); }
+.timeline__card-type--diplomacy   { background:var(--type-diplomacy-bg);  color:var(--type-diplomacy); }
+.timeline__card-type--birth_death { background:var(--type-birth_death-bg);color:var(--type-birth_death); }
+
+.timeline__card-date { font-size:0.78rem; color:var(--text-muted); margin-bottom:0.25rem; }
+.timeline__card-excerpt { font-size:0.82rem; color:var(--text-secondary); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.55; }
+
+.timeline__card-characters { margin-top:0.45rem; display:flex; flex-wrap:wrap; gap:0.3rem; align-items:center; }
+.timeline__card-char { font-size:0.7rem; color:var(--text-secondary); white-space:nowrap; display:inline-flex; align-items:center; gap:3px; }
+
+.timeline__year-group { position:relative; }
+.timeline__year-group .timeline__event { margin-bottom:0.8rem; }
+
+
+/* ============================================================
+   头像
+   ============================================================ */
+.avatar {
+  width:22px; height:22px; border-radius:50%;
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:0.6rem; font-weight:700; color:#fff; flex-shrink:0;
+  background:var(--type-politics);
+  border:1px solid rgba(255,255,255,0.3); user-select:none;
+}
+.avatar--sm { width:20px;height:20px;font-size:0.55rem; }
+.avatar--md { width:28px;height:28px;font-size:0.7rem; }
+.avatar--lg { width:36px;height:36px;font-size:0.85rem; }
+.avatar--shu   { background:#c4553b; }
+.avatar--wei   { background:#4a7fb5; }
+.avatar--wu    { background:#5b9a5f; }
+.avatar--other { background:#8b7355; }
+.avatar--gold  { background:var(--type-politics); }
+
+
+/* ============================================================
+   详情面板
+   ============================================================ */
+.panel__overlay {
+  position:fixed; inset:0; background:rgba(74,55,40,0.25);
+  z-index:200; opacity:0; pointer-events:none; transition:opacity 0.3s ease;
+}
+.panel__overlay--visible { opacity:1; pointer-events:auto; }
+
+.panel {
+  position:fixed; top:0; right:0; width:var(--panel-width); max-width:92vw; height:100vh;
+  background:var(--panel-bg);
+  background-image:repeating-linear-gradient(0deg,transparent,transparent 4px,rgba(139,115,85,0.015) 4px,rgba(139,115,85,0.015) 5px);
+  border-left:1px solid var(--border-color); box-shadow:var(--shadow-panel);
+  z-index:210; overflow-y:auto; padding:2rem 1.6rem;
+  transform:translateX(110%); opacity:0;
+  transition:transform 0.38s cubic-bezier(0.22,0.61,0.36,1), opacity 0.25s ease;
+}
+.panel--visible { transform:translateX(0); opacity:1; }
+
+.panel__close {
+  position:absolute; top:0.8rem; right:0.8rem; width:32px; height:32px;
+  border:none; background:none; font-size:1.3rem; color:var(--text-secondary);
+  cursor:pointer; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  transition:background 0.2s, color 0.2s;
+}
+.panel__close:hover { background:rgba(74,55,40,0.06); color:var(--type-politics); }
+
+.panel__title { font-size:1.3rem; font-weight:700; color:var(--text-primary); margin-bottom:0.4rem; padding-right:2rem; }
+.panel__date  { font-size:0.9rem; color:var(--text-muted); margin-bottom:0.8rem; }
+.panel__type  { display:inline-block; font-size:0.75rem; font-weight:600; padding:0.12em 0.5em; border-radius:3px; margin-bottom:0.8rem; }
+.panel__type--war        { background:var(--type-war-bg);        color:var(--type-war); }
+.panel__type--politics    { background:var(--type-politics-bg);   color:var(--type-politics); }
+.panel__type--diplomacy   { background:var(--type-diplomacy-bg);  color:var(--type-diplomacy); }
+.panel__type--birth_death { background:var(--type-birth_death-bg);color:var(--type-birth_death); }
+
+.panel__description { font-size:0.9rem; color:var(--text-secondary); line-height:1.8; margin-bottom:1.2rem; }
+.panel__description p { margin-bottom:0.5rem; }
+.panel__characters-title { font-size:0.8rem; font-weight:600; color:var(--text-muted); margin-bottom:0.4rem; letter-spacing:0.04em; }
+.panel__characters { display:flex; flex-wrap:wrap; gap:0.5rem; }
+.panel__character {
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:0.82rem; color:var(--text-secondary);
+  padding:0.15em 0.5em; background:rgba(74,55,40,0.04);
+  border:1px solid rgba(196,169,125,0.35); border-radius:4px;
+}
+.panel__source { margin-top:1.2rem; padding-top:0.7rem; border-top:1px solid rgba(196,169,125,0.35); font-size:0.75rem; color:var(--text-muted); font-style:italic; }
+.panel__body { transition:opacity 0.15s ease; }
+
+
+/* ============================================================
+   空状态
+   ============================================================ */
+.empty-state { text-align:center; padding:4rem 2rem; color:var(--text-muted); }
+.empty-state__title { font-size:1.1rem; margin-bottom:0.4rem; }
+.empty-state__description { font-size:0.85rem; }
+
+
+/* ============================================================
+   响应式 — 平板
+   ============================================================ */
+@media (max-width: 768px) {
+  :root {
+    --card-width:44%; --connector-len:28px;
+    --event-dot-size:6px; --year-dot-size:9px; --panel-width:320px;
+  }
+  .header__title { font-size:1.15rem; }
+  .main { padding:2rem 0.8rem 4rem; }
+  .timeline__year { font-size:1.1rem; margin:1.6rem 0 0.9rem; }
+  .timeline__card { padding:0.65rem 0.8rem; }
+  .timeline__card-title { font-size:0.9rem; }
+  .timeline__card-excerpt { font-size:0.75rem; }
+}
+
+/* ============================================================
+   响应式 — 手机
+   ============================================================ */
+@media (max-width: 480px) {
+  :root {
+    --card-width:42%; --connector-len:20px;
+    --event-dot-size:5px; --year-dot-size:8px;
+    --panel-width:100vw; --header-height:50px;
+  }
+  .filter-bar { padding:0.4rem 0.8rem; gap:0.4rem; }
+  .filter-bar__tag { font-size:0.65rem; padding:0.1em 0.45em; }
+  .header__title { font-size:1rem; letter-spacing:0.06em; }
+  .main { padding:1.5rem 0.4rem 3rem; }
+  .timeline__year { font-size:0.95rem; margin:1.2rem 0 0.6rem; }
+  .timeline__year::after { width:40px; }
+  .timeline__event { margin-bottom:1rem; }
+  .timeline__card { padding:0.5rem 0.65rem; }
+  .timeline__card-title { font-size:0.82rem; }
+  .timeline__card-excerpt { font-size:0.7rem; -webkit-line-clamp:3; }
+  .timeline__card-char { font-size:0.65rem; }
+  .avatar--sm { width:16px;height:16px;font-size:0.48rem; }
+  .avatar--md { width:24px;height:24px;font-size:0.65rem; }
+  .panel { width:100vw; max-width:100vw; padding:1.4rem 1rem; }
+}

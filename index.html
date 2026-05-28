@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="《三国演义》全本历史事件交互式时间轴——从黄巾起义到三国归晋">
+  <title>三国演义 · 历史事件时间轴</title>
+
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+
+  <!-- 页面头部 -->
+  <header class="header">
+    <h1 class="header__title">三国演义 历史事件时间轴</h1>
+  </header>
+
+  <!-- 人物筛选栏（预留） -->
+  <div class="filter-bar" id="filterBar">
+    <span class="filter-bar__title">人物</span>
+    <div class="filter-bar__tags" id="filterTags"></div>
+  </div>
+
+  <!-- 年份导航器 -->
+  <nav class="year-nav" id="yearNav" aria-label="年份快速导航"></nav>
+
+  <!-- 主内容区域 -->
+  <main class="main">
+    <section class="timeline" id="timeline" aria-label="三国演义历史事件时间轴">
+      <div class="empty-state">
+        <div class="empty-state__title">加载中…</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 详情面板 -->
+  <div class="panel__overlay" id="panelOverlay" aria-hidden="true"></div>
+  <aside class="panel" id="detailPanel" role="complementary" aria-label="事件详情" aria-hidden="true"></aside>
+
+  <!-- 脚本 -->
+  <script src="scripts/filter.js"></script>
+  <script src="scripts/main.js"></script>
+
+</body>
+</html>
